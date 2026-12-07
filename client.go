@@ -1,6 +1,7 @@
 package garmin
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -262,9 +263,14 @@ func sleepBackoff(ctx context.Context, attempt int) error {
 	}
 }
 
+func isEmptyJSON(data []byte) bool {
+	trimmed := bytes.TrimSpace(data)
+	return len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null"))
+}
+
 func unmarshalObject[T any](data []byte, setRaw func(*T, json.RawMessage)) (T, error) {
 	var v T
-	if len(data) == 0 {
+	if isEmptyJSON(data) {
 		return v, nil
 	}
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -277,7 +283,7 @@ func unmarshalObject[T any](data []byte, setRaw func(*T, json.RawMessage)) (T, e
 }
 
 func unmarshalSlice[T any](data []byte, setRaw func(*T, json.RawMessage)) ([]T, error) {
-	if len(data) == 0 || string(data) == "null" {
+	if isEmptyJSON(data) {
 		return nil, nil
 	}
 	var rawItems []json.RawMessage

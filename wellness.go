@@ -1,6 +1,7 @@
 package garmin
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -35,9 +36,12 @@ func (s *WellnessService) DailySummariesV2(ctx context.Context, start, end Date)
 	if err != nil {
 		return DailySummariesV2Response{}, err
 	}
+	if isEmptyJSON(body) {
+		return DailySummariesV2Response{}, nil
+	}
 
 	res := DailySummariesV2Response{Raw: json.RawMessage(body)}
-	trimmed := trimLeadingSpace(body)
+	trimmed := bytes.TrimSpace(body)
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		items, err := unmarshalSlice(body, func(d *DailySummaryV2, raw json.RawMessage) { d.Raw = raw })
 		if err != nil {

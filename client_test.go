@@ -416,3 +416,53 @@ func mustOK(t *testing.T, err error, cond bool, label string) {
 		t.Fatalf("%s assertion failed", label)
 	}
 }
+
+func TestEmptyAnd204Responses(t *testing.T) {
+	tok := makeTestJWT(time.Now().Add(24 * time.Hour))
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/personalapitoken-service/personal-api/personal-api-key/token" {
+			_, _ = io.WriteString(w, tok)
+			return
+		}
+		switch r.URL.Path {
+		case "/hrv-service/hrv/daily/2026-01-01/2026-01-28":
+			w.WriteHeader(http.StatusNoContent)
+		case "/usersummary-service/v2/dailysummaries":
+			_, _ = io.WriteString(w, "   \n")
+		case "/sleep-service/sleep/dailySleepSummariesByDate":
+			_, _ = io.WriteString(w, "null")
+		case "/activitylist-service/activities/search/activities":
+			w.WriteHeader(http.StatusNoContent)
+		case "/usersummary-service/usersummary/daily":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := garmin.NewClient("test-key", garmin.WithBaseURL(srv.URL), garmin.WithMinRequestInterval(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := context.Background()
+	d1 := garmin.NewDate(2026, 1, 1)
+	d2 := garmin.NewDate(2026, 1, 28)
+
+	hrv, err := c.Health.HRVRange(ctx, d1, d2)
+	mustOK(t, err, len(hrv.HRVSummaries) == 0, "HRVRange 204")
+
+	sums, err := c.Wellness.DailySummariesV2(ctx, d1, d2)
+	mustOK(t, err, len(sums.Data) == 0, "DailySummariesV2 whitespace")
+
+	sleeps, err := c.Health.SleepSummariesRange(ctx, d1, d2)
+	mustOK(t, err, len(sleeps) == 0, "SleepSummariesRange null")
+
+	acts, err := c.Activities.SearchActivities(ctx, garmin.ActivitySearchParams{Limit: 20})
+	mustOK(t, err, len(acts) == 0, "SearchActivities 204")
+
+	sum1, err := c.Wellness.DailySummary(ctx, d1)
+	mustOK(t, err, sum1.CalendarDate == "", "DailySummary 204")
+}

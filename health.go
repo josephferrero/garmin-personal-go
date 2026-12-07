@@ -1,6 +1,7 @@
 package garmin
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -62,6 +63,9 @@ func (s *HealthService) HRVRange(ctx context.Context, from, to Date) (HRVRangeRe
 	body, err := s.client.doBytes(ctx, path, nil)
 	if err != nil {
 		return HRVRangeResponse{}, err
+	}
+	if isEmptyJSON(body) {
+		return HRVRangeResponse{}, nil
 	}
 	var res HRVRangeResponse
 	res.Raw = json.RawMessage(body)
@@ -127,7 +131,7 @@ func (s *HealthService) SleepSummariesRange(ctx context.Context, start, end Date
 		return nil, err
 	}
 	// Handle direct array or single-object/wrapped responses cleanly.
-	trimmed := trimLeadingSpace(body)
+	trimmed := bytes.TrimSpace(body)
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		return unmarshalSlice(body, func(ss *SleepSummary, raw json.RawMessage) { ss.Raw = raw })
 	}
@@ -161,13 +165,4 @@ func (s *HealthService) fetchWeight(ctx context.Context, path string) (WeightRan
 		return WeightRangeResponse{}, err
 	}
 	return unmarshalObject(body, func(w *WeightRangeResponse, raw json.RawMessage) { w.Raw = raw })
-}
-
-func trimLeadingSpace(b []byte) []byte {
-	for i, c := range b {
-		if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
-			return b[i:]
-		}
-	}
-	return nil
 }
