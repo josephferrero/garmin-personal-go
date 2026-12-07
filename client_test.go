@@ -269,6 +269,9 @@ func TestAll27Endpoints(t *testing.T) {
 		case "/activity-service/activity/99/workouts":
 			_, _ = io.WriteString(w, `[{"workoutId":5,"workoutName":"Hill Repeats"}]`)
 		case "/download-service/files/activity/99":
+			if !strings.Contains(r.Header.Get("Accept"), "application/zip") {
+				t.Fatalf("DownloadActivity missing application/zip in Accept header: %q", r.Header.Get("Accept"))
+			}
 			_, _ = io.WriteString(w, "PK\x03\x04dummyfitzip")
 		case "/wellnessactivity-service/activity/summary/range/2026-11-01/2026-11-07":
 			_, _ = io.WriteString(w, `[{"calendarDate":"2026-11-01","activityType":"WALKING"}]`)

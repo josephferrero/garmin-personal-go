@@ -204,7 +204,7 @@ func (c *Client) doRaw(ctx context.Context, path string, query url.Values) (io.R
 			return nil, err
 		}
 		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-		req.Header.Set("Accept", "application/json, application/octet-stream")
+		req.Header.Set("Accept", "application/json, application/zip, application/octet-stream, */*")
 		if c.userAgent != "" {
 			req.Header.Set("User-Agent", c.userAgent)
 		}
