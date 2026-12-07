@@ -1,0 +1,4 @@
+.garmin-token.json
+*.zip
+*.fit
+coverage.out
